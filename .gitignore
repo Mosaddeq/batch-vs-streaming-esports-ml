@@ -1,0 +1,38 @@
+# --- Secrets ---
+.env
+*.pem
+*.key
+*credentials*.json
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- IDE ---
+.idea/
+.vscode/
+
+# --- Data (do NOT commit datasets or generated data) ---
+data/raw/*
+data/bronze/*
+data/silver/*
+data/gold/*
+!data/raw/.gitkeep
+!data/bronze/.gitkeep
+!data/silver/.gitkeep
+!data/gold/.gitkeep
+
+# --- Spark ---
+checkpoints/
+spark-warehouse/
+metastore_db/
+
+# --- Logs ---
+*.log
+
+# --- OS ---
+.DS_Store
