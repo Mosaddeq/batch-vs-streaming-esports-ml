@@ -246,3 +246,14 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+
+# Local Spark install / archives
+infra/spark/spark/
+infra/spark/*.tgz
+infra/spark/*.tar.gz
+infra/spark/*.zip
+
+# Spark generated files
+spark-warehouse/
+checkpoints/
+metastore_db/
