@@ -31,6 +31,12 @@ checkpoints/
 spark-warehouse/
 metastore_db/
 
+# --- Local Spark installation ---
+infra/spark/spark/
+infra/spark/*.tgz
+infra/spark/*.tar.gz
+infra/spark/*.zip
+
 # --- Logs ---
 *.log
 
