@@ -42,3 +42,24 @@ infra/spark/*.zip
 
 # --- OS ---
 .DS_Store
+
+
+# ===============================
+# Jupyter
+# ===============================
+
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Jupyter runtime
+.jupyter/
+.jupyterlab/
+
+# Jupyter lab local installs
+share/
+lib/
+bin/
+include/
+
+# Jupyter config
+.jupyter_config/
