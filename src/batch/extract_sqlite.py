@@ -16,7 +16,7 @@ def extract_sqlite():
     rounds_df = pd.read_sql("SELECT * FROM Game_Rounds", conn)
 
     print("finished extraction")
-    print(rounds_df.head())
+    #print(rounds_df.head())
 
     conn.close()
 
