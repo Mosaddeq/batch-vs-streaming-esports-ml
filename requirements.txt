@@ -1,0 +1,35 @@
+# =====================================================
+# THESIS PYTHON DEPENDENCIES
+# Valorant Streaming ML Architecture
+# =====================================================
+
+# Core data processing
+pandas>=2.0
+numpy>=1.24
+
+# Kaggle dataset download
+kagglehub
+
+# SQLite interaction
+sqlite-utils
+
+# Data serialization
+pyarrow
+fastparquet
+
+# Machine learning (batch training stage)
+scikit-learn
+
+# Spark Python API
+pyspark==3.5.1
+
+# Kafka client (for future producers)
+kafka-python
+
+# Notebook / EDA
+jupyter
+ipykernel
+
+# Utilities
+python-dotenv
+tqdm

@@ -1,0 +1,40 @@
+# Thesis System Requirements
+
+## Operating System
+WSL2 Ubuntu
+
+## Python
+Python 3.10.14 (managed via pyenv)
+
+## Java
+OpenJDK 11
+
+## Apache Spark
+Spark 3.5.1 (Hadoop 3 build)
+
+## Apache Kafka
+Kafka 3.7.0 running inside Docker container
+
+## Apache Cassandra
+Cassandra 5.x running locally
+
+## Docker
+Docker Desktop with WSL integration
+
+## Python Libraries
+See requirements.txt
+
+## Spark Connectors
+Spark Kafka Connector
+org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
+
+Spark Cassandra Connector
+com.datastax.spark:spark-cassandra-connector_2.12:3.5.1
+
+## Architecture
+
+Batch Pipeline:
+Raw Dataset → Preprocessing → Feature Engineering → ML Model Training
+
+Streaming Pipeline:
+Round Events → Kafka → Spark Structured Streaming → Cassandra → Prediction API
