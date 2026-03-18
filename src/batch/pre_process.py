@@ -5,9 +5,9 @@ from pathlib import Path
 # import functions from the other pipeline scripts
 # download_dataset -> makes sure dataset exists locally
 # extract_sqlite -> loads the sqlite table into a pandas dataframe
-from download_dataset import download_dataset
-from extract_sqlite import extract_sqlite
-
+#src.batch.download_dataset import download_dataset so thqt the scripts can be used as package modules
+from src.batch.download_dataset import download_dataset
+from src.batch.extract_sqlite import extract_sqlite
 
 # this function preprocesses the raw rounds dataframe
 # it parses roundhistory, removes missing rows, flattens round data,
