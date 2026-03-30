@@ -121,8 +121,16 @@ def preprocess(rounds_df):
     team1_view["ScoreDiff"] = team1_view["TeamScore"] - team1_view["OppScore"]
     team2_view["ScoreDiff"] = team2_view["TeamScore"] - team2_view["OppScore"]
 
+    
+
     # combine both perspectives into one dataframe
     round_team_level = pd.concat([team1_view, team2_view], ignore_index=True)
+    
+    ##remove extreme bank values to reduce noise and focus on more common scenarios
+    round_team_level = round_team_level[
+        (round_team_level["TeamBank"] <= 50000) &
+        (round_team_level["OppBank"] <= 50000)
+    ].copy()
 
     print("team perspective dataframe created successfully")
     print("final rows:", len(round_team_level))
@@ -141,6 +149,8 @@ def preprocess(rounds_df):
 
     # return the final processed dataframe
     return round_team_level
+
+    
 
 
 if __name__ == "__main__":
