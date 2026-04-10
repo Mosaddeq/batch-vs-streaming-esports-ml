@@ -1,0 +1,18 @@
+{
+  "model_type": "LogisticRegression",
+  "artifact_type": "sklearn_pipeline",
+  "target": "Target",
+  "dataset": "../data/gold/round_team_features.parquet",
+  "features": [
+    "ScoreDiff",
+    "Round",
+    "EconomyAdv",
+    "EconomyRatio",
+    "BuyAdvantage",
+    "BuyAdvRatio",
+    "TeamMapBias",
+    "PrevRoundWin"
+  ],
+  "uses_scaling": true,
+  "saved_at": "2026-04-10T21:58:16.849550"
+}
