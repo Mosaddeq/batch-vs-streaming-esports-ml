@@ -1,8 +1,8 @@
 {
-  "model_type": "LogisticRegression",
+  "model_type": "Logistic Regression",
   "artifact_type": "sklearn_pipeline",
   "target": "Target",
-  "dataset": "../data/gold/round_team_features.parquet",
+  "dataset": "data/gold/round_team_features.parquet",
   "features": [
     "ScoreDiff",
     "Round",
@@ -14,5 +14,5 @@
     "PrevRoundWin"
   ],
   "uses_scaling": true,
-  "saved_at": "2026-04-10T21:58:16.849550"
+  "selection_reason": "Selected for streaming deployment due to lower inference latency and smoother probability outputs, despite XGBoost potentially achieving slightly higher predictive performance."
 }

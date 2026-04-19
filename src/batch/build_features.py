@@ -11,7 +11,8 @@ import pandas as pd
 # goal:
 # - load the cleaned silver round-level dataset
 # - join map + team context from sqlite tables
-# - create the final target variable
+# - fix team name / map winner mismatch for target creation
+# - remove duplicate target conflicts safely
 # - create economy, buy, momentum, and map bias features
 # - save the final ml-ready dataset to the gold layer
 #
@@ -55,7 +56,7 @@ def load_inputs(project_root: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.Data
         # map side info used for side-based map bias
         games_side_df = pd.read_sql(
             """
-            SELECT GameID, 
+            SELECT GameID,
                    Team1_SideFirstHalf, Team2_SideFirstHalf
             FROM Games
             """,
@@ -73,9 +74,6 @@ def build_team_map(matches_df: pd.DataFrame) -> pd.DataFrame:
     round_df stores teams as numeric IDs,
     while the Games table stores the winner as a team name (string).
     """
-    # covert teamID = team1 to teamID = team name as dataset has teamID in round_df
-    # and team name in games_df (winner column)
-    # build TeamID = TeamName map
     team1_map = matches_df[["Team1ID", "Team1"]].rename(
         columns={"Team1ID": "TeamID", "Team1": "TeamName"}
     )
@@ -93,53 +91,86 @@ def join_core_context(
     games_target_df: pd.DataFrame,
     team_map: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Join map context, team names, and create target."""
-    # Merge round-level data with game-level data using GameID
-    # to bring in map context (Map) and final outcome (Winner)
+    """Join map context and readable team names."""
     merged_df = round_df.merge(games_target_df, on="GameID", how="left")
     merged_df = merged_df.rename(columns={"Winner": "MapWinner"})
 
-    # now join with team_map to get team names for each teamID in round_df
+    # join readable team name
     merged_df = merged_df.merge(
         team_map,
         left_on="Team",
         right_on="TeamID",
         how="left",
     )
-
-    # team name column is now TeamName, but to avoid confusion with the original Team column,
-    # we rename it to TeamName_str
     merged_df = merged_df.rename(columns={"TeamName": "TeamName_str"})
 
-    # add opponent readable name as well
+    # join readable opponent name
     merged_df = merged_df.merge(
         team_map.rename(columns={"TeamID": "Opponent", "TeamName": "OpponentName_str"}),
         on="Opponent",
         how="left",
     )
 
-    # Create binary target variable:
-    # 1 if the team in this row eventually wins the map
-    # 0 otherwise
-    merged_df["Target"] = (merged_df["TeamName_str"] == merged_df["MapWinner"]).astype(int)
+    return merged_df
+
+
+def fix_target_and_duplicates(merged_df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Fix target corruption caused by TeamID / TeamName string mismatch
+    and remove duplicate rows safely.
+    """
+    print("checking duplicate rows on (GameID, Round, Team)...")
+    duplicate_count = merged_df.duplicated(subset=["GameID", "Round", "Team"], keep=False).sum()
+    print("duplicate rows involved:", duplicate_count)
+
+    print("building winner lookup using readable team names...")
+    winner_lookup = (
+        merged_df.loc[merged_df["TeamName_str"] == merged_df["MapWinner"], ["GameID", "Team"]]
+        .drop_duplicates()
+        .rename(columns={"Team": "WinnerTeamID"})
+    )
+
+    print("winner lookup shape:", winner_lookup.shape)
+
+    print("validating winner lookup...")
+    winner_check = winner_lookup.groupby("GameID")["WinnerTeamID"].nunique().value_counts()
+    print(winner_check)
+
+    # rebuild target using WinnerTeamID
+    merged_df = merged_df.drop(columns=["WinnerTeamID"], errors="ignore")
+    merged_df = merged_df.merge(winner_lookup, on="GameID", how="left")
+    merged_df["Target"] = (merged_df["Team"] == merged_df["WinnerTeamID"]).astype(int)
+
+    # verify conflicting targets removed
+    conflict_check = (
+        merged_df.groupby(["GameID", "Round", "Team"])["Target"]
+        .nunique()
+        .reset_index(name="target_unique_count")
+    )
+    conflicts = conflict_check[conflict_check["target_unique_count"] > 1]
+    print("number of conflicting groups:", conflicts.shape[0])
+
+    # now duplicates are just redundant copies, so remove safely
+    before_rows = merged_df.shape[0]
+    merged_df = merged_df.drop_duplicates(subset=["GameID", "Round", "Team"]).copy()
+    after_rows = merged_df.shape[0]
+
+    print("rows before:", before_rows)
+    print("rows after :", after_rows)
+    print("rows removed:", before_rows - after_rows)
+    print(
+        "remaining duplicate count:",
+        merged_df.duplicated(subset=["GameID", "Round", "Team"]).sum(),
+    )
 
     return merged_df
 
 
 def add_economy_and_buy_features(merged_df: pd.DataFrame) -> pd.DataFrame:
     """Create economy and buy-power features."""
-    # EconomyAdv tells us whether the team is economically stronger
-    # or weaker than the opponent at that moment.
-    # Positive value  -> team has more credits
-    # Negative value  -> opponent has more credits
-    # Zero            -> both teams have equal credits
     merged_df["EconomyAdv"] = merged_df["TeamBank"] - merged_df["OppBank"]
-
-    # We add +1 in the denominator to avoid division by zero
-    # in case OppBank is missing or zero in rare situations.
     merged_df["EconomyRatio"] = merged_df["TeamBank"] / (merged_df["OppBank"] + 1)
 
-    # MAP BUY TYPES TO NUMERIC STRENGTH
     buy_rank = {
         "eco": 1,
         "semi-eco": 2,
@@ -147,25 +178,13 @@ def add_economy_and_buy_features(merged_df: pd.DataFrame) -> pd.DataFrame:
         "full-buy": 4,
     }
 
-    # standardize buy text before mapping so small formatting differences do not break the feature
     merged_df["TeamBuy"] = merged_df["TeamBuy"].astype(str).str.strip().str.lower()
     merged_df["OppBuy"] = merged_df["OppBuy"].astype(str).str.strip().str.lower()
 
-    # CONVERT TEAM BUY TYPE INTO NUMERIC FORM
-    # .map() replaces each buy label with its numeric strength.
-    # .fillna(0) is added as a safety step:
-    # If the dataset contains any unexpected or missing buy label,
-    # it will become 0 instead of NaN.
     merged_df["TeamBuyNum"] = merged_df["TeamBuy"].map(buy_rank).fillna(0)
     merged_df["OppBuyNum"] = merged_df["OppBuy"].map(buy_rank).fillna(0)
 
-    # BUY ADVANTAGE (DIFFERENCE)
-    # This captures the absolute buy strength gap.
-    # Formula:
-    # BuyAdvantage = TeamBuyNum - OppBuyNum
     merged_df["BuyAdvantage"] = merged_df["TeamBuyNum"] - merged_df["OppBuyNum"]
-
-    # capture relative strength of the buy compared to the opponent
     merged_df["BuyAdvRatio"] = merged_df["TeamBuyNum"] / (merged_df["OppBuyNum"] + 1)
 
     return merged_df
@@ -182,15 +201,14 @@ def add_round_progress_features(merged_df: pd.DataFrame) -> pd.DataFrame:
 
 def add_momentum_features(merged_df: pd.DataFrame) -> pd.DataFrame:
     """Create previous-round momentum features."""
-    # TeamWonRound = did the team win the current round?
     merged_df["TeamWonRound"] = (merged_df["RoundWinner"] == merged_df["TeamName_str"]).astype(int)
 
-    # momentum feature: did the team win the previous round?
-    # notebook version compared RoundWinner with numeric Team id, which could be wrong if RoundWinner is text.
-    # here we compute it from TeamWonRound and shift within each game/team sequence.
     merged_df = merged_df.sort_values(["GameID", "Team", "Round"]).copy()
     merged_df["PrevRoundWin"] = (
-        merged_df.groupby(["GameID", "Team"])["TeamWonRound"].shift(1).fillna(0).astype(int)
+        merged_df.groupby(["GameID", "Team"])["TeamWonRound"]
+        .shift(1)
+        .fillna(0)
+        .astype(int)
     )
     return merged_df
 
@@ -214,13 +232,10 @@ def get_team_side(row: pd.Series) -> str:
 
 def add_side_based_map_bias(merged_df: pd.DataFrame, games_side_df: pd.DataFrame) -> pd.DataFrame:
     """Compute attack-vs-defense bias per map."""
-    # Bring side info from Games table
     merged_df = merged_df.merge(games_side_df, on="GameID", how="left")
 
-    # Determine team side per round
     merged_df["TeamSide"] = merged_df.apply(get_team_side, axis=1)
 
-    # compute side-based map bias
     side_winrate = (
         merged_df.groupby(["Map", "TeamSide"])["TeamWonRound"]
         .mean()
@@ -233,7 +248,6 @@ def add_side_based_map_bias(merged_df: pd.DataFrame, games_side_df: pd.DataFrame
         values="TeamWonRound",
     ).reset_index()
 
-    # if a map is missing one side label for any reason, fill with 0.5 to keep it neutral
     if "attack" not in side_pivot.columns:
         side_pivot["attack"] = 0.5
     if "defense" not in side_pivot.columns:
@@ -252,7 +266,6 @@ def add_side_based_map_bias(merged_df: pd.DataFrame, games_side_df: pd.DataFrame
 
 def add_team_map_bias(merged_df: pd.DataFrame) -> pd.DataFrame:
     """Compute team-vs-opponent map strength feature."""
-    # TeamMapBias
     team_map_wr = (
         merged_df.groupby(["TeamName_str", "Map"])["Target"]
         .mean()
@@ -266,7 +279,6 @@ def add_team_map_bias(merged_df: pd.DataFrame) -> pd.DataFrame:
         how="left",
     )
 
-    # opponent map winrate
     opp_map_wr = (
         merged_df.groupby(["OpponentName_str", "Map"])["Target"]
         .mean()
@@ -287,8 +299,9 @@ def add_team_map_bias(merged_df: pd.DataFrame) -> pd.DataFrame:
 def cleanup_columns(merged_df: pd.DataFrame) -> pd.DataFrame:
     """Drop helper columns that are redundant after feature creation."""
     drop_cols = [
-        "TeamID",  # helper from team name mapping merge
-        "TeamWonRound",  # helper column used to build momentum and side bias
+        "TeamID",
+        "WinnerTeamID",
+        "TeamWonRound",
     ]
 
     existing_drop_cols = [c for c in drop_cols if c in merged_df.columns]
@@ -317,8 +330,11 @@ def main() -> None:
     print("building TeamID -> TeamName mapping...")
     team_map = build_team_map(matches_df)
 
-    print("joining map/team context and creating target...")
+    print("joining map/team context...")
     merged_df = join_core_context(round_df, games_target_df, team_map)
+
+    print("fixing target mismatch and removing duplicate conflicts...")
+    merged_df = fix_target_and_duplicates(merged_df)
 
     print("creating economy and buy features...")
     merged_df = add_economy_and_buy_features(merged_df)
