@@ -1,4 +1,10 @@
-from fastapi import FastAPI, HTTPException
+import json
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, BackgroundTasks
+from pydantic import BaseModel
+
+from src.streaming.prepare_demo import prepare_demo
+from src.streaming.producer import run_producer
 from src.serving.schemas import (
     HealthResponse,
     MatchHistoryResponse,
@@ -17,6 +23,13 @@ explainer = LogisticExplainer(
 )
 
 app = FastAPI(title="Valorant Win Probability API")
+
+TEST_GAME_IDS_PATH = Path("artifacts/test_game_ids.json")
+
+
+class DemoStartRequest(BaseModel):
+    game_id: str
+    delay: float = 1.0
 
 db = CassandraClient()
 
@@ -158,4 +171,35 @@ def get_match_explain(game_id: str, team_id: int):
         "logit": explained["logit"],
         "positive_factors": explained["positive_factors"],
         "negative_factors": explained["negative_factors"]
+    }
+
+@app.get("/demo/test-games")
+def get_test_games():
+    if not TEST_GAME_IDS_PATH.exists():
+        raise HTTPException(status_code=404, detail="test_game_ids.json not found")
+
+    with open(TEST_GAME_IDS_PATH, "r") as f:
+        test_game_ids = json.load(f)
+
+    test_game_ids = [str(gid) for gid in test_game_ids]
+
+    return {
+        "count": len(test_game_ids),
+        "game_ids": test_game_ids
+    }
+
+
+@app.post("/demo/start")
+def start_demo(request: DemoStartRequest, background_tasks: BackgroundTasks):
+    try:
+        selected_game_id = prepare_demo(request.game_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    background_tasks.add_task(run_producer, request.delay)
+
+    return {
+        "status": "started",
+        "game_id": selected_game_id,
+        "message": "Demo simulation started. Make sure Spark streaming is already running."
     }

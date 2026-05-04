@@ -1,0 +1,29 @@
+[33mf737e25[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m feat(serving_layer):implementation of cassandra and api_layer complete
+[33mf698490[m feat(inference.py),(producer.py): starming pipeline/speed layer complete
+[33m0f7f7e0[m feat(teain_models): batch layer raw version completed
+[33mfe64e25[m feat(train_models.ipynb): debug duplicates & train ML
+[33mb60cfbf[m Merge branch 'dev'
+[33m368e959[m[33m ([m[1;31morigin/dev[m[33m, [m[1;32mdev[m[33m)[m (feat)build_features.py:add feature engineering pipeline including target, economy, buy, momentum and map bias features
+[33mf7d6efb[m feat(pre_process.py): removed outliers and eda done
+[33m4a2333c[m Merge branch 'dev'
+[33mf704ff9[m feat(batch): implement preprocessing pipeline and project environment setup
+[33meaf9327[m feat(eda): add/modify preprocessing and exploratory analysis notebooks
+[33m548c784[m Merge branch 'dev'
+[33m0f6833d[m feat(pre_process.py):completed preprossing and maing .parquet data file in silver dir
+[33m0d47b03[m feat(extract_sqlite & download_dataset.py):made .py scripts of the files to be called from pre_process.py
+[33m6a4ee68[m feat(preprocess.ipynb):done finalizing preprocess file
+[33m742d132[m Merge branch 'dev'
+[33m4c6d099[m feat(eda):iterating ds,join cols, clean data, flatten, add perspercive
+[33mbca77c3[m chore(gitignore): accept merge changes
+[33mad08e73[m feat(batch): add dataset download script to production code
+[33me17b538[m chore(gitignore): ignore jupyter files
+[33m96e7a7d[m docs(infra): add Kafka and Spark setup documentation and chore (gitignore): ignore spark files
+[33m39d0d25[m chore(repo): stop tracking local spark binaries
+[33me3ea66a[m Merge branch 'dev' merge: kafka-spark streaming milestone
+[33m57096d6[m feat(kafka-spark): enable Spark to consume Kafka messages
+[33m5201bef[m chore: add python version for project environment
+[33m186a69c[m chore: resolve .gitignore merge conflict
+[33mbd2522b[m Initial commit
+[33m658c96b[m chore: add project skeleton (src, Makefile, README)
+[33mdd93915[m feat(infra): production-ready Kafka setup with dual listeners and topic auto-init
+[33m7eeb31b[m chore: initialize thesis production repository structure

@@ -1,25 +1,18 @@
 import json
 import time
-import pandas as pd
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 from kafka import KafkaProducer
 
-print("starting producer...")
 
-# load demo match
-demo_df = pd.read_parquet("data/gold/demo_df.parquet")
+DEMO_DF_PATH = Path("data/gold/demo_df.parquet")
+TOPIC_NAME = "valorant_stream"
+BOOTSTRAP_SERVERS = "localhost:29092"
 
-print("rows loaded:", len(demo_df))
 
-# kafka producer
-producer = KafkaProducer(
-    bootstrap_servers="localhost:29092",
-    value_serializer=lambda v: json.dumps(v).encode("utf-8")
-)
-
-print("sending match data...")
-
-feature_cols = [
+FEATURE_COLS = [
     "GameID",
     "Round",
     "Team",
@@ -31,31 +24,51 @@ feature_cols = [
     "BuyAdvRatio",
     "PrevRoundWin",
     "TeamMapBias",
-    "Target"
+    "Target",
 ]
 
-for _, row in demo_df.iterrows():
-    message = {}
 
-    for col in feature_cols:
-        val = row[col]
+def clean_value(val):
+    if pd.isna(val):
+        return None
+    if isinstance(val, (int, np.integer)):
+        return int(val)
+    if isinstance(val, (float, np.floating)):
+        return float(val)
+    return str(val)
 
-        if pd.isna(val):
-            val = None
-        elif isinstance(val, (int, np.integer)):
-            val = int(val)
-        elif isinstance(val, (float, np.floating)):
-            val = float(val)
-        else:
-            val = str(val)
 
-        message[col] = val
+def run_producer(delay: float = 1.0):
+    print("starting producer...")
 
-    producer.send("valorant_stream", value=message)
-    producer.flush()
+    demo_df = pd.read_parquet(DEMO_DF_PATH)
+    demo_df = demo_df.sort_values(["Round", "Team"])
 
-    print(f"sent → round {message['Round']} | team {message['Team']}")
+    print("rows loaded:", len(demo_df))
 
-    time.sleep(1)
+    producer = KafkaProducer(
+        bootstrap_servers=BOOTSTRAP_SERVERS,
+        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+    )
 
-print("done streaming match.")
+    print("sending match data...")
+
+    for _, row in demo_df.iterrows():
+        message = {}
+
+        for col in FEATURE_COLS:
+            message[col] = clean_value(row[col])
+
+        producer.send(TOPIC_NAME, value=message)
+        producer.flush()
+
+        print(f"sent → round {message['Round']} | team {message['Team']}")
+
+        time.sleep(delay)
+
+    producer.close()
+    print("done streaming match.")
+
+
+if __name__ == "__main__":
+    run_producer(delay=1.0)

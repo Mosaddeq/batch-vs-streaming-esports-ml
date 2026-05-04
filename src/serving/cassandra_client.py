@@ -23,7 +23,7 @@ class CassandraClient:
 
         self.session = self.cluster.connect(keyspace)
 
-        # 🔒 Allowed columns (VERY IMPORTANT)
+        # Allowed columns for custom fetch to prevent SQL injection and ensure valid queries
         self.allowed_columns = {
             "game_id",
             "round",
@@ -51,7 +51,7 @@ class CassandraClient:
         rows = self.session.execute(query, [game_id])
         return list(rows)
 
-    # 🔥 NEW FUNCTION — CUSTOM COLUMN FETCH
+    #  NEW FUNCTION — CUSTOM COLUMN FETCH
     def get_custom_columns(self, game_id: str, columns: list):
         # Handle "*" case
         if "*" in columns:
