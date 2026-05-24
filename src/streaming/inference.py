@@ -8,10 +8,9 @@ from pyspark.sql.types import (
     StringType, IntegerType, DoubleType
 )
 
-# --------------------------------------------------
+
 # Create Spark session
 # Added Cassandra host + port config
-# --------------------------------------------------
 spark = (
     SparkSession.builder
     .appName("WinProbStreaming")
@@ -22,9 +21,7 @@ spark = (
 
 spark.sparkContext.setLogLevel("WARN")
 
-# --------------------------------------------------
 # Define schema of incoming Kafka JSON messages
-# --------------------------------------------------
 schema = StructType([
     StructField("GameID", StringType(), True),
     StructField("Round", IntegerType(), True),
@@ -40,9 +37,8 @@ schema = StructType([
     StructField("Target", IntegerType(), True)
 ])
 
-# --------------------------------------------------
 # Read stream from Kafka topic
-# --------------------------------------------------
+
 df = (
     spark.readStream
     .format("kafka")
@@ -52,27 +48,21 @@ df = (
     .load()
 )
 
-# --------------------------------------------------
 # Convert Kafka binary value into JSON string
-# --------------------------------------------------
 json_df = df.selectExpr("CAST(value AS STRING) as json_value")
 
-# --------------------------------------------------
+# 
 # Parse JSON into structured columns
-# --------------------------------------------------
+# 
 parsed_df = json_df.select(
     from_json(col("json_value"), schema).alias("data")
 ).select("data.*")
 
-# --------------------------------------------------
 # Load trained ML pipeline
-# --------------------------------------------------
 model = joblib.load("artifacts/winprob_pipeline.joblib")
 
-# --------------------------------------------------
 # Final feature list used by the model
 # Must match training order exactly
-# --------------------------------------------------
 feature_cols = [
     "ScoreDiff",
     "Round",
@@ -84,12 +74,10 @@ feature_cols = [
     "TeamMapBias"
 ]
 
-# --------------------------------------------------
 # Process each micro-batch:
 # 1. predict probabilities
 # 2. print to console
 # 3. write to Cassandra
-# --------------------------------------------------
 def predict_batch(batch_df, epoch_id):
     if batch_df.isEmpty():
         return
@@ -125,9 +113,9 @@ def predict_batch(batch_df, epoch_id):
             f"Target {int(r['Target'])}"
         )
 
-    # ----------------------------------------------
+
     # Keep only columns that match Cassandra table
-    # ----------------------------------------------
+    
     out_pdf = pdf[[
         "GameID",
         "Round",
@@ -175,9 +163,8 @@ def predict_batch(batch_df, epoch_id):
         .save()
     )
 
-# --------------------------------------------------
+
 # Start streaming query
-# --------------------------------------------------
 query = (
     parsed_df.writeStream
     .foreachBatch(predict_batch)

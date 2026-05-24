@@ -1,0 +1,60 @@
+GIT INFORMATION
+===============
+
+GitHub repository:
+[PASTE YOUR GITHUB REPOSITORY LINK HERE]
+
+Submitted branch:
+dev
+
+Latest commit hash:
+35d07e8e25352ae5dbfe78bc71d21c2bc468d431
+
+Latest commit details:
+commit 35d07e8e25352ae5dbfe78bc71d21c2bc468d431
+Author:     Shadman Mosaddeq <shadmanmosaddeq@gmail.com>
+AuthorDate: Sun May 24 06:03:41 2026 +0100
+Commit:     Shadman Mosaddeq <shadmanmosaddeq@gmail.com>
+CommitDate: Sun May 24 06:03:41 2026 +0100
+
+    final: update submission-ready project files
+
+Recent commits:
+35d07e8 final: update submission-ready project files
+e645c62 feat: built frontend and added live demo integration
+f737e25 feat(serving_layer):implementation of cassandra and api_layer complete
+f698490 feat(inference.py),(producer.py): starming pipeline/speed layer complete
+0f7f7e0 feat(teain_models): batch layer raw version completed
+fe64e25 feat(train_models.ipynb): debug duplicates & train ML
+b60cfbf Merge branch 'dev'
+368e959 (feat)build_features.py:add feature engineering pipeline including target, economy, buy, momentum and map bias features
+f7d6efb feat(pre_process.py): removed outliers and eda done
+4a2333c Merge branch 'dev'
+f704ff9 feat(batch): implement preprocessing pipeline and project environment setup
+eaf9327 feat(eda): add/modify preprocessing and exploratory analysis notebooks
+548c784 Merge branch 'dev'
+0f6833d feat(pre_process.py):completed preprossing and maing .parquet data file in silver dir
+0d47b03 feat(extract_sqlite & download_dataset.py):made .py scripts of the files to be called from pre_process.py
+6a4ee68 feat(preprocess.ipynb):done finalizing preprocess file
+742d132 Merge branch 'dev'
+4c6d099 feat(eda):iterating ds,join cols, clean data, flatten, add perspercive
+bca77c3 chore(gitignore): accept merge changes
+ad08e73 feat(batch): add dataset download script to production code
+
+Remote repository:
+origin	git@github.com:Mosaddeq/batch-vs-streaming-esports-ml.git (fetch)
+origin	git@github.com:Mosaddeq/batch-vs-streaming-esports-ml.git (push)
+
+Working tree status at time of creating this file:
+ M README.md
+ M artifacts/demo_game_id.json
+ M requirements.txt
+ M src/streaming/inference.py
+ M system_requirements.txt
+?? GIT_INFO.txt
+?? RUN_DEMO.md
+
+Note:
+The .git directory was excluded from the submitted archive to reduce file size.
+Full commit history can be checked from the GitHub repository listed above.
+A Git bundle can also be provided separately if required.

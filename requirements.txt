@@ -1,35 +1,46 @@
-# =====================================================
-# THESIS PYTHON DEPENDENCIES
-# Valorant Streaming ML Architecture
-# =====================================================
+# ============================================================
+# Python package requirements
+# Project: Real-Time Valorant Win Probability Prediction
+# Python recommended: 3.10 or 3.11
+# ============================================================
 
 # Core data processing
 pandas>=2.0
 numpy>=1.24
+pyarrow>=14.0
 
-# Kaggle dataset download
-kagglehub
-
-# SQLite interaction
-sqlite-utils
-
-# Data serialization
-pyarrow
-fastparquet
-
-# Machine learning (batch training stage)
-scikit-learn
+# Machine learning
+scikit-learn>=1.3
+xgboost>=2.0
+joblib>=1.3
 
 # Spark Python API
 pyspark==3.5.1
 
-# Kafka client (for future producers)
-kafka-python
+# Kafka producer
+kafka-python>=2.0.2
 
-# Notebook / EDA
-jupyter
-ipykernel
+# Cassandra Python client
+cassandra-driver>=3.29
 
-# Utilities
-python-dotenv
-tqdm
+# API layer
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.0
+
+# Dashboard
+streamlit>=1.30
+requests>=2.31
+plotly>=5.18
+
+# Notebook and EDA support
+jupyter>=1.0
+ipykernel>=6.0
+matplotlib>=3.7
+seaborn>=0.12
+
+# Dataset download helper
+kagglehub>=0.2
+
+# Environment/config helpers
+python-dotenv>=1.0

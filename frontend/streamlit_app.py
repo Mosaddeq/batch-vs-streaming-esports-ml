@@ -287,10 +287,17 @@ if current is None or history is None:
 
 latest_round = current["latest_round"]
 teams = current["teams"]
+
+# Wait until both team-perspective rows for the latest round are available.
+# Spark/Cassandra may write one team row slightly before the other.
+if len(teams) < 2:
+    st.warning("Waiting for both team perspectives for the latest round...")
+    time.sleep(0.5)
+    st.rerun()
+
+teams = teams[:2]
 history_df = pd.DataFrame(history["history"])
 latency = calculate_latency_seconds(teams)
-
-
 # --------------------------------------------------
 # Compact status strip
 # --------------------------------------------------
@@ -336,7 +343,17 @@ with k5:
 # --------------------------------------------------
 st.markdown("### Current Match State")
 
-team_cols = st.columns(len(teams))
+# Keep the dashboard stable while Spark/Cassandra writes both team rows.
+# Sometimes one team perspective arrives slightly before the other.
+if len(teams) < 2:
+    st.warning("Waiting for both team perspectives for the latest round...")
+    time.sleep(0.5)
+    st.rerun()
+
+teams = teams[:2]
+
+col1, col2 = st.columns(2, gap="large")
+team_cols = [col1, col2]
 
 for i, team in enumerate(teams):
     prob = team["win_probability"] * 100
@@ -361,7 +378,6 @@ for i, team in enumerate(teams):
 
     with team_cols[i]:
         st.markdown(card_html, unsafe_allow_html=True)
-
 # --------------------------------------------------
 # Main analytical view: chart and explanation
 # --------------------------------------------------

@@ -1,40 +1,298 @@
-# Thesis System Requirements
+SYSTEM REQUIREMENTS
+===================
 
-## Operating System
-WSL2 Ubuntu
+Project:
+Real-Time Win Probability Prediction in Esports Using Batch and Streaming Machine Learning Architectures
 
-## Python
-Python 3.10.14 (managed via pyenv)
 
-## Java
-OpenJDK 11
+1. DEVELOPMENT ENVIRONMENT
+--------------------------
 
-## Apache Spark
-Spark 3.5.1 (Hadoop 3 build)
+The project was developed and tested in the following environment:
 
-## Apache Kafka
-Kafka 3.7.0 running inside Docker container
+- Host operating system: Windows with WSL2
+- Linux environment: Ubuntu on WSL2
+- Shell: zsh / bash compatible
+- Project root used during development: /home/shadman/thesis
 
-## Apache Cassandra
-Cassandra 5.x running locally
 
-## Docker
-Docker Desktop with WSL integration
+2. PYTHON
+---------
 
-## Python Libraries
-See requirements.txt
+Recommended Python version:
 
-## Spark Connectors
-Spark Kafka Connector
-org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
+- Python 3.10 or Python 3.11
 
-Spark Cassandra Connector
-com.datastax.spark:spark-cassandra-connector_2.12:3.5.1
+The project was tested using a Python virtual environment.
 
-## Architecture
+Create and activate environment:
 
-Batch Pipeline:
-Raw Dataset → Preprocessing → Feature Engineering → ML Model Training
+    cd ~/thesis
+    python3 -m venv .venv
+    source .venv/bin/activate
 
-Streaming Pipeline:
-Round Events → Kafka → Spark Structured Streaming → Cassandra → Prediction API
+Install Python dependencies:
+
+    pip install --upgrade pip
+    pip install -r requirements.txt
+
+
+3. JUPYTER / VS CODE KERNEL
+---------------------------
+
+For running notebooks in VS Code or Jupyter, register the virtual environment as a kernel:
+
+    cd ~/thesis
+    source .venv/bin/activate
+    python -m ipykernel install --user --name thesis --display-name "Python (thesis)"
+
+Then select:
+
+    Python (thesis)
+
+inside VS Code or Jupyter.
+
+
+4. JAVA
+-------
+
+Apache Spark requires Java.
+
+Recommended version:
+
+- OpenJDK 11
+
+Install:
+
+    sudo apt update
+    sudo apt install openjdk-11-jdk -y
+
+Verify:
+
+    java -version
+
+
+5. APACHE SPARK
+---------------
+
+Recommended Spark version:
+
+- Apache Spark 3.5.1
+- Hadoop prebuilt package: spark-3.5.1-bin-hadoop3
+
+The submitted archive does not include the local Spark installation folder:
+
+    infra/spark/
+
+This folder was excluded because it contains downloaded runtime binaries and is not project source code.
+
+Install Spark manually:
+
+    cd ~
+    wget https://archive.apache.org/dist/spark/spark-3.5.1/spark-3.5.1-bin-hadoop3.tgz
+    tar -xvzf spark-3.5.1-bin-hadoop3.tgz
+    mv spark-3.5.1-bin-hadoop3 spark
+
+Add Spark to PATH.
+
+For zsh:
+
+    nano ~/.zshrc
+
+Add:
+
+    export SPARK_HOME=$HOME/spark
+    export PATH=$PATH:$SPARK_HOME/bin
+
+Reload:
+
+    source ~/.zshrc
+
+For bash, add the same lines to ~/.bashrc and run:
+
+    source ~/.bashrc
+
+Verify:
+
+    spark-shell --version
+    spark-submit --version
+
+
+6. SPARK PACKAGES USED AT RUNTIME
+---------------------------------
+
+The Spark streaming job requires the Kafka and Cassandra connectors.
+
+These are downloaded automatically by Spark when running spark-submit:
+
+    org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
+    com.datastax.spark:spark-cassandra-connector_2.12:3.5.1
+
+Main Spark command:
+
+    spark-submit \
+      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,com.datastax.spark:spark-cassandra-connector_2.12:3.5.1 \
+      src/streaming/inference.py
+
+
+7. DOCKER
+---------
+
+Docker is required for Kafka and Cassandra.
+
+Recommended setup for Windows:
+
+- Docker Desktop
+- WSL2 integration enabled for Ubuntu
+
+Verify inside WSL:
+
+    docker --version
+    docker compose version
+
+
+8. APACHE KAFKA
+---------------
+
+Kafka is run through Docker Compose.
+
+Kafka configuration is included in:
+
+    infra/kafka/docker-compose.yml
+    infra/kafka/topic-init.sh
+
+Expected Kafka broker:
+
+    localhost:29092
+
+Main topic:
+
+    valorant_stream
+
+Start Kafka:
+
+    cd ~/thesis/infra/kafka
+    docker compose up -d
+
+Check container:
+
+    docker ps
+
+List topics:
+
+    docker exec -it thesis-kafka /opt/kafka/bin/kafka-topics.sh \
+      --list \
+      --bootstrap-server localhost:29092
+
+
+9. APACHE CASSANDRA
+-------------------
+
+Cassandra is run through Docker Compose in this project.
+
+Cassandra configuration is included in:
+
+    infra/cassandra/docker-compose.yml
+
+Expected Cassandra host and port:
+
+    127.0.0.1:9042
+
+Expected keyspace:
+
+    thesis
+
+Expected table:
+
+    live_predictions
+
+Start Cassandra:
+
+    cd ~/thesis/infra/cassandra
+    docker compose up -d
+
+Open CQL shell:
+
+    docker exec -it thesis-cassandra cqlsh
+
+Basic check:
+
+    USE thesis;
+    SELECT * FROM live_predictions LIMIT 10;
+
+
+10. FASTAPI
+-----------
+
+FastAPI runs locally on port 8000.
+
+Start API:
+
+    cd ~/thesis
+    source .venv/bin/activate
+
+    python -m uvicorn src.serving.api:app --reload --host 0.0.0.0 --port 8000
+
+API:
+
+    http://localhost:8000
+
+Swagger UI:
+
+    http://localhost:8000/docs
+
+
+11. STREAMLIT
+-------------
+
+Streamlit dashboard runs locally on port 8501.
+
+Start dashboard:
+
+    cd ~/thesis
+    source .venv/bin/activate
+
+    streamlit run frontend/streamlit_app.py
+
+Dashboard:
+
+    http://localhost:8501
+
+
+12. IMPORTANT PORTS
+-------------------
+
+Kafka:
+
+    localhost:29092
+
+Cassandra:
+
+    localhost:9042
+
+FastAPI:
+
+    localhost:8000
+
+Streamlit:
+
+    localhost:8501
+
+
+13. SUBMISSION NOTE
+-------------------
+
+The submitted archive may exclude local runtime folders such as:
+
+    .git/
+    .venv/
+    infra/spark/
+    __pycache__/
+    .ipynb_checkpoints/
+    spark-warehouse/
+    checkpoints/
+    metastore_db/
+
+The project source code, data files, model artifacts, Docker configuration files, and documentation are included.
+
+Spark is not included as a local binary folder. It must be installed separately and made available through PATH before running spark-submit.
