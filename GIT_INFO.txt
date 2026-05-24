@@ -2,24 +2,25 @@ GIT INFORMATION
 ===============
 
 GitHub repository:
-[PASTE YOUR GITHUB REPOSITORY LINK HERE]
+https://github.com/Mosaddeq/batch-vs-streaming-esports-ml
 
 Submitted branch:
 dev
 
 Latest commit hash:
-35d07e8e25352ae5dbfe78bc71d21c2bc468d431
+8db16b95eb00cdb838c30e34745de85d54768a4a
 
 Latest commit details:
-commit 35d07e8e25352ae5dbfe78bc71d21c2bc468d431
+commit 8db16b95eb00cdb838c30e34745de85d54768a4a
 Author:     Shadman Mosaddeq <shadmanmosaddeq@gmail.com>
-AuthorDate: Sun May 24 06:03:41 2026 +0100
+AuthorDate: Sun May 24 21:35:46 2026 +0100
 Commit:     Shadman Mosaddeq <shadmanmosaddeq@gmail.com>
-CommitDate: Sun May 24 06:03:41 2026 +0100
+CommitDate: Sun May 24 21:35:46 2026 +0100
 
-    final: update submission-ready project files
+    final: update dashboard layout and submission docs
 
 Recent commits:
+8db16b9 final: update dashboard layout and submission docs
 35d07e8 final: update submission-ready project files
 e645c62 feat: built frontend and added live demo integration
 f737e25 feat(serving_layer):implementation of cassandra and api_layer complete
@@ -39,20 +40,13 @@ eaf9327 feat(eda): add/modify preprocessing and exploratory analysis notebooks
 742d132 Merge branch 'dev'
 4c6d099 feat(eda):iterating ds,join cols, clean data, flatten, add perspercive
 bca77c3 chore(gitignore): accept merge changes
-ad08e73 feat(batch): add dataset download script to production code
 
 Remote repository:
 origin	git@github.com:Mosaddeq/batch-vs-streaming-esports-ml.git (fetch)
 origin	git@github.com:Mosaddeq/batch-vs-streaming-esports-ml.git (push)
 
 Working tree status at time of creating this file:
- M README.md
- M artifacts/demo_game_id.json
- M requirements.txt
- M src/streaming/inference.py
- M system_requirements.txt
-?? GIT_INFO.txt
-?? RUN_DEMO.md
+ M GIT_INFO.txt
 
 Note:
 The .git directory was excluded from the submitted archive to reduce file size.
