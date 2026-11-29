@@ -38,6 +38,10 @@ def clean_value(val):
     return str(val)
 
 
+def make_payload(row):
+    return {column: clean_value(row[column]) for column in FEATURE_COLS}
+
+
 def run_producer(delay: float = 1.0):
     print("starting producer...")
 
@@ -54,10 +58,7 @@ def run_producer(delay: float = 1.0):
     print("sending match data...")
 
     for _, row in demo_df.iterrows():
-        message = {}
-
-        for col in FEATURE_COLS:
-            message[col] = clean_value(row[col])
+        message = make_payload(row)
 
         producer.send(TOPIC_NAME, value=message)
         producer.flush()

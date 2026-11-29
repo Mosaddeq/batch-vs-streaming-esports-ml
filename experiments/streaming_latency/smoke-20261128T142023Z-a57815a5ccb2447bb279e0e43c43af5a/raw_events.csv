@@ -1,0 +1,3 @@
+event_key,phase,replay_id,source_game_id,game_id,round,team,scheduled_send_monotonic_ns,producer_send_monotonic_ns,first_response_monotonic_ns,latency_ms,win_probability,status,publish_error
+latency-a57815a5ccb2447bb279e0e43c43af5a-smoke-2241:1:397,smoke,smoke,2241,latency-a57815a5ccb2447bb279e0e43c43af5a-smoke-2241,1,397,1047063519094,1047063551461,1054515114773,7451.563312,0.39,observed,
+latency-a57815a5ccb2447bb279e0e43c43af5a-smoke-2241:1:529,smoke,smoke,2241,latency-a57815a5ccb2447bb279e0e43c43af5a-smoke-2241,1,529,1048063519094,1048065048676,1055519133671,7454.084995,0.616,observed,
