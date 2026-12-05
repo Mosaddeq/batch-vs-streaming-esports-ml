@@ -1,0 +1,7 @@
+algorithm,batch_size,baseline_median_ms_per_call,final_median_ms_per_call,final_configuration,latency_reduction_pct,timed_calls,warmup_calls
+Logistic Regression,1,4.029036,4.126723999999999,Selected,-2.424600,50,5
+Random Forest,1,76.4390635,42.910782,Selected,43.862758,50,5
+XGBoost,1,5.308930999999999,5.1959455000000005,Retained baseline,2.128216,50,5
+Logistic Regression,32,4.0747925,4.1619615,Selected,-2.139225,50,5
+Random Forest,32,75.8770785,48.808494499999995,Selected,35.674257,50,5
+XGBoost,32,5.410666,5.4008635,Retained baseline,0.181170,50,5

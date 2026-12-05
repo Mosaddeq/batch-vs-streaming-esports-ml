@@ -1,0 +1,2 @@
+replays,terminal_events,published,retrieved,publication_failures,publication_unconfirmed,retrieval_timeouts,retrieval_success_rate,minimum_ms,mean_ms,median_ms,sample_sd_ms,nearest_rank_p95_ms,maximum_ms,replay_median_range_ms,replay_median_sample_sd_ms
+3,6,102,102,0,0,0,1.0,948.600155,1801.8840634215687,1922.2831515,380.1939643278905,2426.478691,2600.088955,110.81807500000014,59.96060253429771
