@@ -1,0 +1,4 @@
+algorithm,log_loss_change,log_loss_change_ci95_low,log_loss_change_ci95_high,direction,cluster,clusters,resamples,seed,weighting,interval
+Logistic Regression,1.4965533600697078e-06,-2.224070054556508e-06,5.06299052455991e-06,after minus before,MatchID,1424,5000,42,team-round observations,95% percentile
+Random Forest,-0.0028754566262418346,-0.003475489809238575,-0.0022211762770750396,after minus before,MatchID,1424,5000,42,team-round observations,95% percentile
+XGBoost,0.0,0.0,0.0,after minus before,MatchID,1424,5000,42,team-round observations,95% percentile
