@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "run_id": "271aa00cb676408abba06b11fb1708b7",
+  "run_type": "smoke",
+  "started_at_utc": "20261201T002610Z",
+  "clock": "time.monotonic_ns in the benchmark client process",
+  "start": "Immediately before KafkaProducer.send",
+  "end": "Immediately after receiving the complete HTTP 200 response body from FastAPI history, if it contains the matching prediction",
+  "isolation": "Fresh UUID/replay-prefixed GameID Cassandra partition per source game, verified HTTP 404 before publishing",
+  "cadence_s": 1.0,
+  "poll_interval_s": 0.1,
+  "observation_timeout_s": 15.0,
+  "http_timeout_s": 2.0,
+  "publish_timeout_s": 5.0,
+  "kafka_acks": "all",
+  "bootstrap_servers": "localhost:29092",
+  "topic": "valorant_stream",
+  "api_url": "http://127.0.0.1:8000",
+  "spark_trigger": "Default micro-batch (as fast as possible in repository inference.py)",
+  "model_artifact": "artifacts/winprob_paper_logreg.joblib",
+  "model_sha256": "20f0f47c6f8af6e8238d76b2eced12baecded2159db304b052c630df408a2a8d",
+  "model_reference": "Local artifact selected by WINPROB_MODEL_PATH or the Spark inference default",
+  "model_features": [
+    "ScoreDiff",
+    "Round",
+    "EconomyAdv",
+    "EconomyRatio",
+    "BuyAdvantage",
+    "BuyAdvRatio",
+    "PrevRoundWin"
+  ],
+  "source_data": "data/gold/round_team_features.parquet",
+  "held_out_ids": "experiments/hyperparameter_tuning/split_manifest.csv",
+  "selected_games": [
+    "2241"
+  ],
+  "planned_replays": {
+    "smoke": 2
+  },
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "hostname": "XD",
+    "python": "3.10.14",
+    "logical_cpus": 6,
+    "available_cpus": 6,
+    "cpu_model": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+    "memory": "MemTotal:       10186856 kB"
+  }
+}

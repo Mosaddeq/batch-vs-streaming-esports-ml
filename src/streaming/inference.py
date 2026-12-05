@@ -1,3 +1,6 @@
+import os
+from pathlib import Path
+
 import joblib
 import pandas as pd
 
@@ -59,20 +62,11 @@ parsed_df = json_df.select(
 ).select("data.*")
 
 # Load trained ML pipeline
-model = joblib.load("artifacts/winprob_pipeline.joblib")
-
-# Final feature list used by the model
-# Must match training order exactly
-feature_cols = [
-    "ScoreDiff",
-    "Round",
-    "EconomyAdv",
-    "EconomyRatio",
-    "BuyAdvantage",
-    "BuyAdvRatio",
-    "PrevRoundWin",
-    "TeamMapBias"
-]
+default_model = Path("artifacts/winprob_pipeline.joblib")
+model_path = Path(os.environ.get("WINPROB_MODEL_PATH", default_model))
+model = joblib.load(model_path)
+feature_cols = model.feature_names_in_.tolist()
+model_version = "logreg_v1" if model_path.resolve() == default_model.resolve() else model_path.stem
 
 # Process each micro-batch:
 # 1. predict probabilities
@@ -92,7 +86,7 @@ def predict_batch(batch_df, epoch_id):
     pdf["WinProbability"] = probs.round(3)
 
     # add metadata for Cassandra
-    pdf["model_version"] = "logreg_v1"
+    pdf["model_version"] = model_version
     pdf["processed_at"] = pd.Timestamp.utcnow()
 
     # ----------------------------------------------

@@ -14,6 +14,7 @@ from threading import Event
 from time import monotonic_ns, sleep
 from uuid import uuid4
 
+import joblib
 import pandas as pd
 import requests
 from kafka import KafkaProducer
@@ -25,10 +26,6 @@ ROOT = Path(__file__).resolve().parents[2]
 GOLD = ROOT / "data/gold/round_team_features.parquet"
 TEST_IDS = ROOT / "artifacts/test_game_ids.json"
 MODEL = ROOT / "artifacts/winprob_pipeline.joblib"
-MODEL_FEATURES = (
-    "ScoreDiff", "Round", "EconomyAdv", "EconomyRatio", "BuyAdvantage",
-    "BuyAdvRatio", "PrevRoundWin", "TeamMapBias",
-)
 NS = 1_000_000_000
 
 
@@ -46,14 +43,18 @@ def positive_count(value):
     return count
 
 
-def select_events(game_ids, count):
-    held_out = set(map(str, json.loads(TEST_IDS.read_text())))
+def select_events(game_ids, count, split_manifest=None):
+    if split_manifest is None:
+        held_out = set(map(str, json.loads(TEST_IDS.read_text())))
+    else:
+        manifest = pd.read_csv(split_manifest, dtype={"GameID": str})
+        held_out = set(manifest.loc[manifest["partition"] == "test", "GameID"])
     frame = pd.read_parquet(GOLD, columns=FEATURE_COLS)
     frame["GameID"] = frame["GameID"].astype(str)
     if not game_ids:
         game_ids = sorted(set(frame["GameID"]) & held_out, key=int)[:1]
     if not game_ids or set(game_ids) - held_out:
-        raise ValueError("Select games from artifacts/test_game_ids.json")
+        raise ValueError(f"Select held-out games from {split_manifest or TEST_IDS}")
     frame = frame.loc[frame["GameID"].isin(game_ids)].sort_values(["GameID", "Round", "Team"])
     if set(game_ids) - set(frame["GameID"]):
         raise ValueError("A selected held-out game is missing from the gold parquet")
@@ -102,12 +103,12 @@ def poll_game(args, game, events, stop):
             stop.wait(max(0, args.poll_interval - (monotonic_ns() - started) / NS))
 
 
-def run_replay(args, producer, source, run_id, phase, replay_id):
+def run_replay(args, producer, source, run_id, phase, replay_id, model_features):
     by_game, attempts = {}, []
     for original in source:
         game = f"latency-{run_id}-{replay_id}-{original['GameID']}"
         payload = {**original, "GameID": game}
-        if any(payload[name] != original[name] for name in MODEL_FEATURES):
+        if any(payload[name] != original[name] for name in model_features):
             raise RuntimeError("Replay isolation changed a model input")
         key = payload["Round"], payload["Team"]
         row = {
@@ -202,8 +203,11 @@ def main():
     parser.add_argument("--api-url", default="http://127.0.0.1:8000")
     parser.add_argument("--spark-trigger", help="Override recorded trigger description for a customized Spark deployment.")
     parser.add_argument("--output-root", type=Path, default=ROOT / "experiments/streaming_latency")
+    parser.add_argument("--split-manifest", type=Path, help="Offline split CSV supplying eligible test game IDs.")
     args = parser.parse_args()
-    source = select_events(args.game_id, args.events)
+    model_path = Path(os.environ.get("WINPROB_MODEL_PATH", MODEL)).resolve()
+    model_features = joblib.load(model_path).feature_names_in_.tolist()
+    source = select_events(args.game_id, args.events, args.split_manifest)
     phases = [("smoke", "smoke", source[:args.smoke_events])]
     if not args.smoke_only:
         phases += [("warmup", "warmup", source[:args.warmup_events])]
@@ -233,11 +237,11 @@ def main():
             "publish_timeout_s": args.publish_timeout, "kafka_acks": "all",
             "bootstrap_servers": BOOTSTRAP_SERVERS, "topic": TOPIC_NAME, "api_url": args.api_url,
             "spark_trigger": args.spark_trigger or "Default micro-batch (as fast as possible in repository inference.py)",
-            "model_artifact": str(MODEL.relative_to(ROOT)),
-            "model_sha256": hashlib.sha256(MODEL.read_bytes()).hexdigest(),
-            "model_reference": "Local artifact configured in repository Spark inference.py",
-            "model_features": MODEL_FEATURES, "source_data": str(GOLD.relative_to(ROOT)),
-            "held_out_ids": str(TEST_IDS.relative_to(ROOT)),
+            "model_artifact": os.path.relpath(model_path, ROOT),
+            "model_sha256": hashlib.sha256(model_path.read_bytes()).hexdigest(),
+            "model_reference": "Local artifact selected by WINPROB_MODEL_PATH or the Spark inference default",
+            "model_features": model_features, "source_data": str(GOLD.relative_to(ROOT)),
+            "held_out_ids": os.path.relpath(args.split_manifest or TEST_IDS, ROOT),
             "selected_games": sorted({row["GameID"] for row in source}),
             "planned_replays": {replay: len(events) for _, replay, events in phases},
             "environment": environment(),
@@ -248,7 +252,7 @@ def main():
         with (output / "raw_events.csv").open("x", newline="") as stream:
             writer = None
             for phase, replay, events in phases:
-                rows = run_replay(args, producer, events, run_id, phase, replay)
+                rows = run_replay(args, producer, events, run_id, phase, replay, model_features)
                 if writer is None:
                     writer = csv.DictWriter(stream, fieldnames=rows[0])
                     writer.writeheader()
