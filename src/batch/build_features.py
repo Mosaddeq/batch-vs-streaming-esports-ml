@@ -26,14 +26,17 @@ def get_project_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def load_inputs(project_root: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def load_inputs(
+    project_root: Path, *, silver_path=None, db_path=None
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Load silver parquet + required sqlite tables."""
-    round_path = project_root / "data" / "silver" / "round_team_level.parquet"
-    db_path = project_root / "data" / "raw" / "valorant_pro_matches_full_data" / "valorant.sqlite"
+    round_path = silver_path if silver_path is not None else project_root / "data/silver/round_team_level.parquet"
+    if db_path is None:
+        db_path = project_root / "data/raw/valorant_pro_matches_full_data/valorant.sqlite"
 
     round_df = pd.read_parquet(round_path)
 
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True)
     try:
         # map-level info used for target construction
         games_target_df = pd.read_sql(
@@ -311,21 +314,23 @@ def cleanup_columns(merged_df: pd.DataFrame) -> pd.DataFrame:
     return merged_df
 
 
-def save_gold(merged_df: pd.DataFrame, project_root: Path) -> Path:
+def save_gold(merged_df: pd.DataFrame, project_root: Path, *, output_path=None) -> Path:
     """Save final feature dataset to gold layer."""
-    gold_dir = project_root / "data" / "gold"
-    gold_dir.mkdir(parents=True, exist_ok=True)
-
-    output_path = gold_dir / "round_team_features.parquet"
+    if output_path is None:
+        output_path = project_root / "data/gold/round_team_features.parquet"
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     merged_df.to_parquet(output_path, index=False)
     return output_path
 
 
-def main() -> None:
+def main(*, silver_path=None, db_path=None, output_path=None) -> None:
     project_root = get_project_root()
 
     print("loading silver dataset and sqlite tables...")
-    round_df, games_target_df, matches_df, games_side_df = load_inputs(project_root)
+    round_df, games_target_df, matches_df, games_side_df = load_inputs(
+        project_root, silver_path=silver_path, db_path=db_path
+    )
 
     print("building TeamID -> TeamName mapping...")
     team_map = build_team_map(matches_df)
@@ -355,7 +360,7 @@ def main() -> None:
     merged_df = cleanup_columns(merged_df)
 
     print("saving gold dataset...")
-    output_path = save_gold(merged_df, project_root)
+    output_path = save_gold(merged_df, project_root, output_path=output_path)
 
     print(f"done. gold dataset saved to: {output_path}")
     print(f"final shape: {merged_df.shape}")

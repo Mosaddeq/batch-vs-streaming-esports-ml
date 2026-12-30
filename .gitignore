@@ -73,6 +73,8 @@ infra/spark/*.zip
 # --- OS ---
 .DS_Store
 Thumbs.db
-
 # Local Dockerized Spark smoke evidence (preserved outside Git)
 /evidence/
+
+# Airflow run-specific generated outputs
+/data/airflow_demo/runs/

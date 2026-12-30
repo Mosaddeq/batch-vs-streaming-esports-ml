@@ -2,17 +2,31 @@ import ast
 import pandas as pd
 from pathlib import Path
 
-# import functions from the other pipeline scripts
-# download_dataset -> makes sure dataset exists locally
-# extract_sqlite -> loads the sqlite table into a pandas dataframe
-#src.batch.download_dataset import download_dataset so thqt the scripts can be used as package modules
-from src.batch.download_dataset import download_dataset
-from src.batch.extract_sqlite import extract_sqlite
+DEFAULT_SILVER = Path(__file__).resolve().parents[2] / "data/silver/round_team_level.parquet"
+SILVER_KEY = ["GameID", "Round", "Team"]
+
+
+def validate_silver(df: pd.DataFrame) -> None:
+    """Reject empty or ambiguous team-round records before Gold processing."""
+    if df.empty:
+        raise ValueError("Silver dataset is empty")
+    required = set(SILVER_KEY) | {
+        "Team1ID", "Team2ID", "Opponent", "TeamScore", "OppScore", "ScoreDiff",
+        "TeamBank", "OppBank", "TeamBuy", "OppBuy", "RoundWinner",
+    }
+    missing = required.difference(df.columns)
+    if missing:
+        raise ValueError(f"Silver missing required columns: {sorted(missing)}")
+    if df[SILVER_KEY].isna().any().any():
+        raise ValueError(f"Silver contains null keys: {SILVER_KEY}")
+    if df.duplicated(SILVER_KEY).any():
+        raise ValueError(f"Silver contains duplicate keys: {SILVER_KEY}")
+
 
 # this function preprocesses the raw rounds dataframe
 # it parses roundhistory, removes missing rows, flattens round data,
 # and creates team-perspective rows for modelling
-def preprocess(rounds_df):
+def preprocess(rounds_df, output_path=DEFAULT_SILVER):
 
     print("running preprocessing...")
 
@@ -135,13 +149,8 @@ def preprocess(rounds_df):
     print("team perspective dataframe created successfully")
     print("final rows:", len(round_team_level))
 
-    # create the silver folder if it does not exist
-    project_root = Path(__file__).resolve().parents[2]
-    silver_dir = project_root / "data/silver"
-    silver_dir.mkdir(parents=True, exist_ok=True)
-
-    # save the processed dataframe
-    output_path = silver_dir / "round_team_level.parquet"
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     round_team_level.to_parquet(output_path, index=False)
 
     print("processed dataset saved successfully")
@@ -154,6 +163,8 @@ def preprocess(rounds_df):
 
 
 if __name__ == "__main__":
+    from src.batch.download_dataset import download_dataset
+    from src.batch.extract_sqlite import extract_sqlite
 
     # step 1
     # check if the dataset exists locally, if not download it
