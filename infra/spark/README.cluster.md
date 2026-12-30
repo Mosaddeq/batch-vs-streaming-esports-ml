@@ -37,7 +37,7 @@ Run from the `dev` worktree root. In this WSL installation the Linux Docker
 CLI is unavailable, so the commands use Docker Desktop's Windows executable:
 
 ```bash
-cd /home/shadman/thesis-dev
+cd /home/shadman/thesis
 DOCKER='/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe'
 
 # Start the existing data containers in place; do not recreate them.
@@ -57,7 +57,7 @@ smoke test. The API uses the existing `thesis.live_predictions` table.
 Graceful shutdown preserves containers and Docker volumes:
 
 ```bash
-cd /home/shadman/thesis-dev
+cd /home/shadman/thesis
 DOCKER='/mnt/c/Program Files/Docker/Docker/resources/bin/docker.exe'
 "$DOCKER" compose -f infra/spark/docker-compose.cluster.yml stop spark-submit
 "$DOCKER" compose -f infra/spark/docker-compose.cluster.yml stop spark-worker spark-master

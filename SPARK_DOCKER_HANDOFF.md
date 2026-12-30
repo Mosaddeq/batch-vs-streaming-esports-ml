@@ -1,6 +1,6 @@
 # Spark Dockerization development handoff
 
-Branch: `dev`. Permanent worktree: `/home/shadman/thesis-dev`.
+Branch: `dev`. Working directory: `/home/shadman/thesis`.
 
 The Spark 3.5.1 master, two one-core workers, and client-mode inference driver
 were built and run. The application registered with two executors. Existing
@@ -13,6 +13,5 @@ for commands, versions, networking, checkpoint handling, dashboards, and the
 
 Pending: full replay benchmark, restart/fault recovery, scalability tests,
 and packaging connector JARs into the image for offline startup. None of
-these are claimed as complete. The `feature/airflow-batch` checkout has its
-own uncommitted changes and must remain separate. No remote push is planned
+these are claimed as complete. The `feature/airflow-batch` branch remains separate. No remote push is planned
 for this handoff.
