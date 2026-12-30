@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from pydantic import BaseModel
@@ -18,13 +19,13 @@ from src.serving.schemas import CustomFetchRequest, CustomFetchResponse
 from src.serving.explain import LogisticExplainer
 
 explainer = LogisticExplainer(
-    model_path="artifacts/winprob_pipeline.joblib",
-    feature_cols_path="artifacts/feature_cols.json"
+    model_path=os.getenv("WINPROB_MODEL_PATH", "artifacts/winprob_pipeline.joblib"),
+    feature_cols_path=os.getenv("FEATURE_COLS_PATH", "artifacts/feature_cols.json")
 )
 
 app = FastAPI(title="Valorant Win Probability API")
 
-TEST_GAME_IDS_PATH = Path("artifacts/test_game_ids.json")
+TEST_GAME_IDS_PATH = Path(os.getenv("TEST_GAME_IDS_PATH", "artifacts/test_game_ids.json"))
 
 
 class DemoStartRequest(BaseModel):
@@ -34,12 +35,26 @@ class DemoStartRequest(BaseModel):
 db = CassandraClient()
 
 
+@app.on_event("shutdown")
+def shutdown_db():
+    db.shutdown()
+
+
 @app.get("/health", response_model=HealthResponse)
 def health():
     return {
         "status": "ok",
         "service": "valorant-serving-api"
     }
+
+
+@app.get("/ready")
+def ready():
+    try:
+        db.session.execute("SELECT release_version FROM system.local").one()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Cassandra unavailable") from exc
+    return {"status": "ok", "dependency": "cassandra"}
 
 
 @app.get("/match/history/{game_id}", response_model=MatchHistoryResponse)

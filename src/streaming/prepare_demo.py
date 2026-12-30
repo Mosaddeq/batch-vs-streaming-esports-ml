@@ -1,13 +1,14 @@
 import json
+import os
 import numpy as np
 import pandas as pd
 from pathlib import Path
 
 
-GOLD_PATH = Path("data/gold/round_team_features.parquet")
-TEST_IDS_PATH = Path("artifacts/test_game_ids.json")
-DEMO_ID_PATH = Path("artifacts/demo_game_id.json")
-DEMO_DF_PATH = Path("data/gold/demo_df.parquet")
+GOLD_PATH = Path(os.getenv("REPLAY_SOURCE_PATH", "data/gold/round_team_features.parquet"))
+TEST_IDS_PATH = Path(os.getenv("TEST_GAME_IDS_PATH", "artifacts/test_game_ids.json"))
+DEMO_ID_PATH = Path(os.getenv("DEMO_GAME_ID_PATH", "artifacts/demo_game_id.json"))
+DEMO_DF_PATH = Path(os.getenv("REPLAY_OUTPUT_PATH", "data/gold/demo_df.parquet"))
 
 
 def prepare_demo(game_id: str | None = None) -> str:
@@ -41,6 +42,8 @@ def prepare_demo(game_id: str | None = None) -> str:
 
     print("selected game:", demo_game_id)
 
+    DEMO_ID_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DEMO_DF_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(DEMO_ID_PATH, "w") as f:
         json.dump({"demo_game_id": demo_game_id}, f, indent=4)
 

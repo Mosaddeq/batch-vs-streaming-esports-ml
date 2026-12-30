@@ -6,6 +6,8 @@ The post-dissertation Dockerized Spark standalone cluster is documented in
 [the cluster runbook](infra/spark/README.cluster.md). The original host-based
 `spark-submit` workflow below remains available. Current implementation and
 validation status are recorded in [the development handoff](SPARK_DOCKER_HANDOFF.md).
+Containerized FastAPI, Streamlit, and replay producer commands are in
+[the serving runbook](infra/serving/README.md). The host commands below remain available.
 
 This project implements a real-time win probability prediction system for professional Valorant esports matches. It combines offline batch machine learning with a streaming inference architecture.
 
@@ -49,7 +51,7 @@ Python Producer
 | Serving database | Apache Cassandra | Stores live prediction outputs |
 | API layer | FastAPI | Provides current match, history, custom fetch, and explanation endpoints |
 | Dashboard | Streamlit | Displays live win probability updates |
-| Infrastructure | Docker Compose | Runs Kafka and Cassandra services |
+| Infrastructure | Docker Compose | Runs Kafka, Cassandra, Spark, and serving as separate stacks |
 
 ---
 
@@ -87,6 +89,12 @@ Python Producer
 │   │   └── topic-init.sh
 │   ├── cassandra/
 │   │   └── docker-compose.yml
+│   ├── spark/
+│   │   └── docker-compose.cluster.yml
+│   ├── serving/
+│   │   ├── docker-compose.yml
+│   │   ├── Dockerfile
+│   │   └── README.md
 │   └── monitoring/
 │
 ├── notebooks/
@@ -288,6 +296,12 @@ data/gold/demo_df.parquet
 | FastAPI Swagger | `http://localhost:8000/docs` | API testing page |
 | Streamlit | `http://localhost:8501` | Dashboard |
 
+The containerized serving stack publishes FastAPI and Streamlit on localhost
+only. The API joins the existing Kafka and Cassandra networks; Streamlit calls
+the API by service name. The API and standalone producer publish to Kafka by
+service name. Model artifacts and source features are mounted read only, while
+the `thesis-serving_replay` volume stores prepared demo output.
+
 ---
 
 ## API Endpoints
@@ -296,6 +310,7 @@ The FastAPI service exposes the following endpoints:
 
 ```text
 GET  /health
+GET  /ready
 GET  /match/current/{game_id}
 GET  /match/history/{game_id}
 GET  /match/explain/{game_id}?team_id={team_id}
@@ -334,6 +349,28 @@ Detailed commands are provided in:
 ```text
 RUN_DEMO.md
 ```
+
+For the Docker serving path, start Kafka and Cassandra, then the existing Spark
+inference stack, and run from the repository root:
+
+```bash
+docker compose -f infra/serving/docker-compose.yml build
+docker compose -f infra/serving/docker-compose.yml up -d api dashboard
+docker compose -f infra/serving/docker-compose.yml ps
+docker compose -f infra/serving/docker-compose.yml logs -f api dashboard
+```
+
+The dashboard's Start Simulation button prepares and publishes a held-out game
+through the API. To replay that prepared game separately, run:
+
+```bash
+docker compose -f infra/serving/docker-compose.yml --profile producer run --rm producer
+```
+
+Stop only the serving stack with `docker compose -f infra/serving/docker-compose.yml down`.
+Do not use `-v` if replay output should be retained. Starting either serving
+container does not start a replay or train a model. Avoid running the host API
+or dashboard simultaneously on ports 8000 and 8501.
 
 The normal startup order is:
 

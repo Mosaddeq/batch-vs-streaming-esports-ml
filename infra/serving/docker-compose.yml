@@ -1,0 +1,86 @@
+name: thesis-serving
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/serving/Dockerfile
+      target: api
+    image: thesis-api:py3.10.14
+    init: true
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [kafka, cassandra, serving]
+    environment:
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_STARTUP_TIMEOUT: "120"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      WINPROB_MODEL_PATH: /opt/project/artifacts/winprob_pipeline.joblib
+      FEATURE_COLS_PATH: /opt/project/artifacts/feature_cols.json
+      TEST_GAME_IDS_PATH: /opt/project/artifacts/test_game_ids.json
+      DEMO_GAME_ID_PATH: /opt/replay/demo_game_id.json
+      REPLAY_SOURCE_PATH: /opt/project/data/gold/round_team_features.parquet
+      REPLAY_OUTPUT_PATH: /opt/replay/demo_df.parquet
+    volumes:
+      - ../../artifacts:/opt/project/artifacts:ro
+      - ../../data/gold/round_team_features.parquet:/opt/project/data/gold/round_team_features.parquet:ro
+      - replay:/opt/replay
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/serving/Dockerfile
+      target: dashboard
+    image: thesis-dashboard:py3.10.14
+    init: true
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:8501:8501"]
+    networks: [serving]
+    environment:
+      API_BASE_URL: http://api:8000
+      REPLAY_OUTPUT_PATH: /opt/replay/demo_df.parquet
+    volumes:
+      - replay:/opt/replay:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  producer:
+    profiles: [producer]
+    build:
+      context: ../..
+      dockerfile: infra/serving/Dockerfile
+      target: producer
+    image: thesis-producer:py3.10.14
+    init: true
+    restart: "no"
+    networks: [kafka]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REPLAY_OUTPUT_PATH: /opt/replay/demo_df.parquet
+    volumes:
+      - replay:/opt/replay:ro
+
+networks:
+  serving: {}
+  kafka:
+    external: true
+    name: kafka_default
+  cassandra:
+    external: true
+    name: cassandra_default
+
+volumes:
+  replay: {}

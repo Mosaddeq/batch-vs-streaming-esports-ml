@@ -1,0 +1,16 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ipynb_checkpoints
+data
+artifacts
+experiments
+notebooks
+figures
+infra/spark
+infra/kafka
+infra/cassandra
+*.ipynb
+*.log

@@ -1,4 +1,5 @@
 import os
+import time
 from cassandra.cluster import Cluster
 from cassandra.auth import PlainTextAuthProvider
 
@@ -21,7 +22,16 @@ class CassandraClient:
         else:
             self.cluster = Cluster([host], port=port)
 
-        self.session = self.cluster.connect(keyspace)
+        deadline = time.monotonic() + float(os.getenv("CASSANDRA_STARTUP_TIMEOUT", "120"))
+        while True:
+            try:
+                self.session = self.cluster.connect(keyspace)
+                break
+            except Exception:
+                if time.monotonic() >= deadline:
+                    self.cluster.shutdown()
+                    raise
+                time.sleep(3)
 
         # Allowed columns for custom fetch to prevent SQL injection and ensure valid queries
         self.allowed_columns = {

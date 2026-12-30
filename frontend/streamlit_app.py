@@ -1,11 +1,12 @@
 import time
+import os
 import requests
 import pandas as pd
 import streamlit as st
 import plotly.express as px
 
 
-API_BASE = "http://127.0.0.1:8000"
+API_BASE = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
 
 
 st.set_page_config(
@@ -161,7 +162,7 @@ def get_explain(game_id, team_id):
 
 def load_batch_reference():
     try:
-        df = pd.read_parquet("data/gold/demo_df.parquet")
+        df = pd.read_parquet(os.getenv("REPLAY_OUTPUT_PATH", "data/gold/demo_df.parquet"))
 
         keep_cols = [
             "GameID",

@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from pathlib import Path
 
@@ -7,9 +8,9 @@ import pandas as pd
 from kafka import KafkaProducer
 
 
-DEMO_DF_PATH = Path("data/gold/demo_df.parquet")
-TOPIC_NAME = "valorant_stream"
-BOOTSTRAP_SERVERS = "localhost:29092"
+DEMO_DF_PATH = Path(os.getenv("REPLAY_OUTPUT_PATH", "data/gold/demo_df.parquet"))
+TOPIC_NAME = os.getenv("KAFKA_TOPIC", "valorant_stream")
+BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092")
 
 
 FEATURE_COLS = [
