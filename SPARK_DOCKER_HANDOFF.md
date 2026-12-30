@@ -45,3 +45,22 @@ warnings; replace those calls in a separate UI maintenance change. Spark cold
 starts spend time resolving connector packages; evaluate bundling resolved
 connector dependencies in the Spark image later. The serving stack leaves
 Kafka, Cassandra, Spark, volumes, and checkpoints under their own lifecycle.
+
+## Phase 7 batch and Airflow handoff
+
+The Airflow integration from `feature/airflow-batch` was cherry-picked into
+`dev` as `52b8db3`; the `.gitignore` conflict retained both Spark evidence and
+Airflow run-output rules. The independent [Airflow runbook](infra/airflow/README.md)
+documents the Phase 7 Docker stack, manual sample trigger, isolated output
+volumes, logs, and host alternatives. The stack uses LocalExecutor and a
+PostgreSQL metadata database; Airflow UI defaults to localhost port 8082 to
+avoid Spark Master's port 8080. It has no automatic batch run or training step.
+The original deployed model is not mounted into Airflow for writing.
+The sample DAG succeeded with 34 Silver and 34 Gold rows, unique matching
+keys and the expected feature columns. The deployed model checksum was
+unchanged. An earlier startup run failed before its first task because of a
+missing execution API URL; the corrected stack uses `api-server:8080`.
+
+Future Makefile targets can wrap the runbook's `airflow-up`, `airflow-down`,
+`batch-sample`, and `batch-full` operations. Full historical processing remains
+explicit and excludes training; model training and research tuning stay opt-in.

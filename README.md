@@ -8,6 +8,10 @@ The post-dissertation Dockerized Spark standalone cluster is documented in
 validation status are recorded in [the development handoff](SPARK_DOCKER_HANDOFF.md).
 Containerized FastAPI, Streamlit, and replay producer commands are in
 [the serving runbook](infra/serving/README.md). The host commands below remain available.
+The separate [Airflow batch runbook](infra/airflow/README.md) covers a manually
+triggered sample DAG and explicit full Silver/Gold processing without training.
+Airflow, serving, Spark, Kafka, and Cassandra use separate Compose projects.
+The deployed model is mounted read only by serving and is not a batch startup output.
 
 This project implements a real-time win probability prediction system for professional Valorant esports matches. It combines offline batch machine learning with a streaming inference architecture.
 
@@ -94,6 +98,9 @@ Python Producer
 │   ├── serving/
 │   │   ├── docker-compose.yml
 │   │   ├── Dockerfile
+│   │   └── README.md
+│   ├── airflow/
+│   │   ├── docker-compose.yml
 │   │   └── README.md
 │   └── monitoring/
 │
@@ -627,6 +634,37 @@ recreated. The Dockerfile, Compose file, dependency pins, and cluster runbook
 under `infra/spark/` are project source files.
 
 The `data/` folder is included because it contains processed and demo data needed to inspect and run the project.
+
+## Containerized batch demo
+
+Airflow 3.1.6 with LocalExecutor and PostgreSQL 16.8 runs the manually
+triggered GameID 2241 DAG. Its UI is at `http://localhost:8082`; Spark Master
+remains on port 8080. Copy `infra/airflow/.env.example` to the ignored
+`infra/airflow/.env` and replace its placeholder secrets. Then run from the
+repository root:
+
+```bash
+docker compose --env-file infra/airflow/.env -f infra/airflow/docker-compose.yml build
+docker compose --env-file infra/airflow/.env -f infra/airflow/docker-compose.yml up -d postgres init scheduler dag-processor api-server
+docker compose --env-file infra/airflow/.env -f infra/airflow/docker-compose.yml exec scheduler airflow dags unpause valorant_batch_demo
+docker compose --env-file infra/airflow/.env -f infra/airflow/docker-compose.yml exec scheduler airflow dags trigger valorant_batch_demo
+```
+
+The sample run was verified with 34 Silver and 34 Gold rows, matching unique
+team-round keys, and the required feature columns. The local SQLite input is
+read only; outputs and task logs persist in named volumes. Full historical
+Silver/Gold processing has a separate explicit command in the Airflow runbook.
+Training and research tuning remain opt-in and were not run as part of this
+container stack. For logs and safe shutdown:
+
+```bash
+docker compose --env-file infra/airflow/.env -f infra/airflow/docker-compose.yml logs -f scheduler dag-processor api-server
+docker compose --env-file infra/airflow/.env -f infra/airflow/docker-compose.yml down
+```
+
+The `down` command preserves database, output, and log volumes. Host Python
+execution options above remain available. A unified Makefile is planned but
+has not yet been implemented.
 
 ---
 
