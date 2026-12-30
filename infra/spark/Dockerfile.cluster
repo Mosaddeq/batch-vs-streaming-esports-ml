@@ -1,0 +1,20 @@
+FROM apache/spark:3.5.1-scala2.12-java11-python3-ubuntu
+
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential curl ca-certificates zlib1g-dev libssl-dev libbz2-dev \
+    libreadline-dev libsqlite3-dev libffi-dev liblzma-dev xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL https://www.python.org/ftp/python/3.10.14/Python-3.10.14.tgz -o /tmp/python.tgz \
+    && tar -xzf /tmp/python.tgz -C /tmp \
+    && cd /tmp/Python-3.10.14 \
+    && ./configure --prefix=/opt/python-3.10.14 --with-ensurepip=install \
+    && make -j2 && make install \
+    && rm -rf /tmp/Python-3.10.14 /tmp/python.tgz
+ENV PATH=/opt/python-3.10.14/bin:$PATH \
+    PYSPARK_PYTHON=/opt/python-3.10.14/bin/python3.10 \
+    PYSPARK_DRIVER_PYTHON=/opt/python-3.10.14/bin/python3.10
+COPY infra/spark/streaming-runtime-requirements.txt /tmp/streaming-runtime-requirements.txt
+RUN python3.10 -m pip install --no-cache-dir -r /tmp/streaming-runtime-requirements.txt
+WORKDIR /opt/project
+USER spark

@@ -1,5 +1,9 @@
 # Spark Setup (WSL) – Thesis Pipeline
 
+For the Dockerized Spark 3.5.1 standalone master, two workers, and client-mode
+streaming submission, see [the cluster runbook](infra/spark/README.cluster.md).
+This page documents the existing host-based Spark workflow.
+
 This document explains how Apache Spark was installed and connected to Kafka for the MSc Thesis project.
 
 Architecture used in this project:

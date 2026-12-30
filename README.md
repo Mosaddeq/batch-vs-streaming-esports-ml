@@ -2,6 +2,11 @@
 
 ## Project Overview
 
+The post-dissertation Dockerized Spark standalone cluster is documented in
+[the cluster runbook](infra/spark/README.cluster.md). The original host-based
+`spark-submit` workflow below remains available. Current implementation and
+validation status are recorded in [the development handoff](SPARK_DOCKER_HANDOFF.md).
+
 This project implements a real-time win probability prediction system for professional Valorant esports matches. It combines offline batch machine learning with a streaming inference architecture.
 
 The batch layer processes historical Valorant match data, performs preprocessing and feature engineering, trains candidate machine learning models, and saves the final model artifacts. The streaming layer simulates live match events round by round, sends them through Kafka, applies the trained model using Spark Structured Streaming, stores predictions in Cassandra, and serves the results through FastAPI and a Streamlit dashboard.
@@ -572,7 +577,7 @@ The following folders may be excluded because they are local runtime files or la
 ```text
 .git/
 .venv/
-infra/spark/
+infra/spark/spark/
 __pycache__/
 .ipynb_checkpoints/
 spark-warehouse/
@@ -580,7 +585,9 @@ checkpoints/
 metastore_db/
 ```
 
-The `infra/spark/` folder is a local Spark installation/download folder, not project source code. It can be recreated by installing Spark separately and using the provided `spark-submit` commands.
+The `infra/spark/spark/` folder holds a local Spark installation and can be
+recreated. The Dockerfile, Compose file, dependency pins, and cluster runbook
+under `infra/spark/` are project source files.
 
 The `data/` folder is included because it contains processed and demo data needed to inspect and run the project.
 

@@ -1,0 +1,73 @@
+services:
+  spark-master:
+    build:
+      context: ../..
+      dockerfile: infra/spark/Dockerfile.cluster
+    image: thesis-spark:3.5.1-py3.10.14
+    entrypoint: ["/opt/spark/bin/spark-class"]
+    command: ["org.apache.spark.deploy.master.Master", "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    ports:
+      - "8080:8080"
+    networks: [spark-cluster]
+    mem_limit: 768m
+  spark-worker:
+    image: thesis-spark:3.5.1-py3.10.14
+    entrypoint: ["/opt/spark/bin/spark-class"]
+    command: ["org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077", "--cores", "1", "--memory", "1g", "--webui-port", "8081"]
+    depends_on: [spark-master]
+    networks: [spark-cluster, kafka, cassandra]
+    mem_limit: 1536m
+  spark-submit:
+    image: thesis-spark:3.5.1-py3.10.14
+    profiles: [inference]
+    user: "0:0"
+    hostname: spark-submit
+    networks: [spark-cluster, kafka, cassandra]
+    ports:
+      - "4040:4040"
+    volumes:
+      - ../..:/opt/project:ro
+      - spark_checkpoints:/opt/checkpoints
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: "9042"
+      SPARK_CHECKPOINT_LOCATION: /opt/checkpoints/winprob-v1
+      WINPROB_MODEL_PATH: /opt/project/artifacts/winprob_pipeline.joblib
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    command:
+      - --master
+      - spark://spark-master:7077
+      - --deploy-mode
+      - client
+      - --driver-memory
+      - 1g
+      - --conf
+      - spark.cores.max=2
+      - --conf
+      - spark.driver.host=spark-submit
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --conf
+      - spark.driver.port=37071
+      - --conf
+      - spark.blockManager.port=37072
+      - --conf
+      - spark.ui.port=4040
+      - --conf
+      - spark.executor.cores=1
+      - --conf
+      - spark.executor.memory=1g
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,com.datastax.spark:spark-cassandra-connector_2.12:3.5.1
+      - src/streaming/inference.py
+networks:
+  spark-cluster: {}
+  kafka:
+    external: true
+    name: kafka_default
+  cassandra:
+    external: true
+    name: cassandra_default
+volumes:
+  spark_checkpoints: {}

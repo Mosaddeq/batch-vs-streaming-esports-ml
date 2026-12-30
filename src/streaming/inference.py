@@ -17,8 +17,8 @@ from pyspark.sql.types import (
 spark = (
     SparkSession.builder
     .appName("WinProbStreaming")
-    .config("spark.cassandra.connection.host", "localhost")
-    .config("spark.cassandra.connection.port", "9042")
+    .config("spark.cassandra.connection.host", os.environ.get("CASSANDRA_HOST", "localhost"))
+    .config("spark.cassandra.connection.port", os.environ.get("CASSANDRA_PORT", "9042"))
     .getOrCreate()
 )
 
@@ -45,7 +45,7 @@ schema = StructType([
 df = (
     spark.readStream
     .format("kafka")
-    .option("kafka.bootstrap.servers", "localhost:29092")
+    .option("kafka.bootstrap.servers", os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:29092"))
     .option("subscribe", "valorant_stream")
     .option("startingOffsets", "latest")
     .load()
@@ -159,8 +159,13 @@ def predict_batch(batch_df, epoch_id):
 
 
 # Start streaming query
+writer = parsed_df.writeStream
+checkpoint = os.environ.get("SPARK_CHECKPOINT_LOCATION")
+if checkpoint:
+    writer = writer.option("checkpointLocation", checkpoint)
+
 query = (
-    parsed_df.writeStream
+    writer
     .foreachBatch(predict_batch)
     .outputMode("append")
     .start()
