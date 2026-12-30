@@ -78,3 +78,4 @@ Thumbs.db
 
 # Airflow run-specific generated outputs
 /data/airflow_demo/runs/
+/infra/airflow/.env

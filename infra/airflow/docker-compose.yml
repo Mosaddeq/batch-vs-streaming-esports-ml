@@ -1,0 +1,124 @@
+name: thesis-airflow
+
+x-airflow-common: &airflow-common
+  image: thesis-airflow:3.1.6-python3.10
+  build:
+    context: ../..
+    dockerfile: infra/airflow/Dockerfile
+  user: "50000:0"
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/project/dags
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
+    AIRFLOW__CORE__PARALLELISM: "2"
+    AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+    AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/home/simple_auth_manager_passwords.json.generated
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?set AIRFLOW_JWT_SECRET}
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_POSTGRES_USER:?set user}:${AIRFLOW_POSTGRES_PASSWORD:?set password}@postgres:5432/${AIRFLOW_POSTGRES_DB:?set database}
+    AIRFLOW__SCHEDULER__STANDALONE_DAG_PROCESSOR: "True"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+    BATCH_PROJECT_ROOT: /opt/airflow/project
+    BATCH_PYTHON: /usr/local/bin/python
+    PYTHONPATH: /opt/airflow/project
+  volumes: &airflow-volumes
+    - ../../dags:/opt/airflow/project/dags:ro
+    - ../../src/batch:/opt/airflow/project/src/batch:ro
+    - ../../data/raw/valorant_pro_matches_full_data/valorant.sqlite:/opt/airflow/project/data/raw/valorant_pro_matches_full_data/valorant.sqlite:ro
+    - sample_outputs:/opt/airflow/project/data/airflow_demo
+    - full_outputs:/opt/airflow/project/data/batch_runs
+    - airflow_logs:/opt/airflow/logs
+    - airflow_home:/opt/airflow/home
+  networks: [airflow]
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16.8
+    environment:
+      POSTGRES_USER: ${AIRFLOW_POSTGRES_USER:?set user}
+      POSTGRES_PASSWORD: ${AIRFLOW_POSTGRES_PASSWORD:?set password}
+      POSTGRES_DB: ${AIRFLOW_POSTGRES_DB:?set database}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [airflow]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  init:
+    <<: *airflow-common
+    restart: "no"
+    command: ["airflow", "db", "migrate"]
+    mem_limit: 768m
+
+  scheduler:
+    <<: *airflow-common
+    command: ["airflow", "scheduler"]
+    restart: unless-stopped
+    mem_limit: 1536m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+      api-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --local"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 90s
+
+  dag-processor:
+    <<: *airflow-common
+    command: ["airflow", "dag-processor"]
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type DagProcessorJob --local"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 90s
+
+  api-server:
+    <<: *airflow-common
+    command: ["airflow", "api-server"]
+    restart: unless-stopped
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${AIRFLOW_UI_PORT:-8082}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v2/monitor/health',timeout=5)"]
+      interval: 20s
+      timeout: 10s
+      retries: 6
+      start_period: 90s
+
+networks:
+  airflow: {}
+
+volumes:
+  postgres_data: {}
+  sample_outputs: {}
+  full_outputs: {}
+  airflow_logs: {}
+  airflow_home: {}

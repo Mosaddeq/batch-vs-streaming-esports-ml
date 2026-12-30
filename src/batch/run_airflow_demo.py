@@ -34,6 +34,14 @@ def build_gold(silver_path, gold_path):
     silver = read_valid_silver(silver_path)
     build_features.main(silver_path=silver_path, db_path=DEFAULT_DB, output_path=gold_path)
     gold = pd.read_parquet(gold_path)
+    required = {
+        "ScoreDiff", "Round", "EconomyAdv", "EconomyRatio",
+        "BuyAdvantage", "BuyAdvRatio", "TeamMapBias", "PrevRoundWin", "Target",
+    }
+    if missing := required.difference(gold.columns):
+        raise ValueError(f"Gold missing required columns: {sorted(missing)}")
+    if len(gold) != len(silver) or gold.duplicated(SILVER_KEY).any():
+        raise ValueError("Gold has missing or duplicate team-round rows")
     if not gold.set_index(SILVER_KEY).index.sort_values().equals(
         silver.set_index(SILVER_KEY).index.sort_values()
     ):
